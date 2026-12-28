@@ -212,6 +212,37 @@ cat > "$OUT/root/var/jb/prep.sh" <<'PREP'
 #!/var/jb/bin/sh
 # Run once per boot, after the prefix has been grafted onto /var/jb (rc.jobs.sileo does it).
 /var/jb/usr/libexec/firmware
+# The prefix is a memory filesystem (init mounts it on /private/preboot/jb-rw), so what is installed, the repositories
+# and the tweaks would go at every restart: they are kept as one archive on the data volume, put back here, and written
+# again whenever something in the prefix changes.
+J=${J:-/var/jb}
+B=${B:-$J/usr/bin}
+P=$(cd "$J" && pwd -P)
+STORE=${STORE:-/private/var/jb-store.tar}
+STAMP=${STAMP:-$P/tmp/.jb-saved}
+restored=1
+if [ -f "$STORE" ]; then
+	"$B/tar" -C "$P" -xpf "$STORE" || restored=0
+fi
+jb_save() {
+	[ -f "$STAMP" ] && [ -z "$("$B/find" "$P" -newer "$STAMP" ! -path "$P/tmp*" ! -path "$P/var/cache*" -print -quit)" ] && return 0
+	"$B/killall" -0 dpkg 2>/dev/null && return 0
+	"$B/touch" "$STAMP.new"
+	"$B/tar" -C "$P" --exclude=./tmp --exclude=./var/cache -cpf "$STORE.new" . && "$B/sync" &&
+		"$B/mv" -f "$STORE.new" "$STORE" && "$B/mv" -f "$STAMP.new" "$STAMP" && "$B/sync"
+}
+# (never over a good archive with a prefix it could not be put back into)
+if [ $restored = 1 ]; then
+	( while :; do jb_save; "$B/sleep" ${EVERY:-20}; done ) </dev/null >/dev/null 2>&1 &
+else
+	echo "prep.sh: $STORE could not be restored: left as it is, nothing saved this run"
+fi
+# tweaks put back after SpringBoard started are loaded by starting it again
+for tweak in "$J"/usr/lib/TweakInject/*.dylib; do
+	[ -f "$tweak" ] && [ ! -L "$tweak" ] || continue
+	( "$B/sleep" 45; "$B/sbreload" ) </dev/null >/dev/null 2>&1 &
+	break
+done
 # The prefix's applications: in the system image they are in /Applications already (userland/userland/build.sh),
 # where LaunchServices finds them by itself; with the Darwin volume on the flash as the root they are not,
 # and are registered from the prefix as a rootless jailbreak does it (uikittools' uicache) -- by where the

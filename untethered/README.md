@@ -7,11 +7,13 @@ partition with the data volume on flash, and a boot image that needs no computer
 
 | What | State |
 | --- | --- |
-| iPhone XR layout (`828x1792`) | Tested: normal proportions, 60 fps |
-| Standalone boot image, `fastboot boot` | Tested with a 24 GiB `darwin` partition |
-| Same with a 112.7 GiB `darwin` and `var_apfs=1` | **Not confirmed yet** |
-| Image flashed to the `boot` partition (power button) | **Not tested yet** |
-| Wi-Fi, sound, Bluetooth, camera | Not checked |
+| iPhone XR layout (`828x1792`) | Works: normal proportions, 60 fps |
+| 112.7 GiB `darwin`, data on flash (`var_apfs=1`) | Works: settings stay after a restart |
+| Image flashed to the `boot` partition (power button) | Works |
+| Sileo and ElleKit in the system image | Built and flashed |
+| Keeping Sileo packages, repos and tweaks over a restart | **Simulated on a PC only, not yet confirmed on the phone** |
+| Camera | Missing: the board has no camera description and the driver is for another chip |
+| Wi-Fi, sound, Bluetooth | Not checked |
 
 ## Warning
 
@@ -69,10 +71,20 @@ If fastboot stops answering after a flash, run `fastboot reboot bootloader` or h
 ```sh
 IOS=... DARWIN_DEVICES=... IDENTITY_BLOB=n841-arm64.idnt untethered/make-boot.sh boot-ios.img
 fastboot boot boot-ios.img          # test from RAM first
-fastboot flash boot boot-ios.img    # permanent (untested, see Status); put your boot backup back to undo
+fastboot flash boot boot-ios.img    # permanent; put your boot backup back to undo
 ```
 
 Use `EXTRA_ARGS=var_apfs=format` once if you want an empty data volume; do not leave it in a flashed image.
+
+If the first start with `var_apfs=1` stays on the boot text, start once from RAM with
+`EXTRA_ARGS=var_apfs=format` (this empties the data volume), then use the normal image.
+
+## Sileo
+
+Run `components/tweaks/tools/mk-jb.sh` before `mkimage26.py`; it downloads the Procursus bootstrap, Sileo and ElleKit,
+and the image then includes them. `/var/jb` is a memory filesystem in this port, so `prep.sh` now keeps it as
+`/var/jb-store.tar` on the data volume: restored at boot, saved within about 20 seconds of a change. Wait half a
+minute after installing something before restarting. If tweaks are present, the home screen restarts once after boot.
 
 ## iOS 26
 
