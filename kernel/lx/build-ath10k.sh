@@ -193,6 +193,7 @@ for f in "${LX[@]}"; do OBJECTS+=("obj/lx_$(basename "$f" .c).o"); done
 # missing ends the build.
 KERNEL="memcmp memcpy memmove memset strcmp strncmp strlen strchr strrchr strlcpy strlcat bzero
 	snprintf vsnprintf __stack_chk_fail __stack_chk_guard"
+KERNEL=$(echo $KERNEL)   # one line: the case below matches between spaces
 "$LD" -r -arch arm64 "${OBJECTS[@]}" -o out/all.o 2> out/ld.err || { cat out/ld.err; exit 1; }
 # (llvm's tools by their own names; on a Mac without them in PATH, the Command Line Tools' through xcrun)
 NM=$(command -v llvm-nm || xcrun -f llvm-nm 2> /dev/null) || { echo "lx/build-ath10k.sh: no llvm-nm" >&2; exit 1; }

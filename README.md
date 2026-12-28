@@ -6,6 +6,7 @@ On top of Apple's open-source XNU release, this repository provides the UEFI loa
 
 > **No Apple or vendor files are in this repository:** no IPSW, no dyld shared cache, no Qualcomm firmware, no device backups, and no phone-specific GPT GUIDs. Everything proprietary is unpacked or pulled on your own machine and verified excluded by `tools/check-publishable.sh`.
 
+- **This fork: untethered boot, iPhone layout, one large partition:** [untethered/README.md](untethered/README.md)
 - **Full port & build guide:** [Documentation/joyeuse-ipados18.md](Documentation/joyeuse-ipados18.md)
 - **Board package notes (`miatoll`):** [arch/arm64/boot/dts/miatoll/README.md](arch/arm64/boot/dts/miatoll/README.md)
 - **All documentation:** [Documentation/README.md](Documentation/README.md) ([中文](Documentation/README.md#中文))

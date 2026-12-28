@@ -93,10 +93,10 @@ pac_strip() {
 		return 0
 	fi
 	# (linked by ld64.lld: the arm64 file's CPU subtype made arm64e with its pointer authentication ABI, 0x80000002)
-	[ "$DARWIN_LLD" = 0 ] || python3 -c '
+	python3 -c '
 import struct, sys
 f = open(sys.argv[1], "r+b"); h = f.read(12)
-if struct.unpack("<III", h) == (0xfeedfacf, 0x0100000c, 0):
+if struct.unpack("<III", h) in ((0xfeedfacf, 0x0100000c, 0), (0xfeedfacf, 0x0100000c, 2)):
 	f.seek(8); f.write(struct.pack("<I", 0x80000002))' "$1"
 	"$PACSTRIP" macho "$1" "$out" > /dev/null || { echo "pacstrip refused $1: not an arm64e Mach-O" >&2; exit 1; }
 	[ -n "${2:-}" ] || mv "$out" "$1"
